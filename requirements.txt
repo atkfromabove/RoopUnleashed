@@ -1,0 +1,26 @@
+# Needs Python 3.12 or newer. Mac: Apple silicon and macOS 15 or newer.
+# torch and onnxruntime-gpu are built for CUDA 13 (NVIDIA cards on Windows/Linux).
+#
+# Windows/Linux: insightface also installs the CPU build of onnxruntime, which must not
+# stay installed next to onnxruntime-gpu. After installing, replace it with:
+#   python -m pip uninstall -y onnxruntime onnxruntime-gpu
+#   python -m pip install --no-deps -r requirements.txt
+--extra-index-url https://download.pytorch.org/whl/cu132
+
+numpy==2.5.5
+gradio==6.33.0
+opencv-python==5.1.0.95
+onnx==1.23.2
+insightface==2.1
+scikit-image==0.26.0
+psutil==7.2.2
+torch==2.15.0+cu132; sys_platform != 'darwin'
+torch==2.15.0; sys_platform == 'darwin'
+torchvision==0.29.2+cu132; sys_platform != 'darwin'
+torchvision==0.29.2; sys_platform == 'darwin'
+onnxruntime==1.32.0; sys_platform == 'darwin'
+onnxruntime-gpu==1.32.0; sys_platform != 'darwin'
+tqdm==4.70.1
+ftfy
+regex
+pyvirtualcam
