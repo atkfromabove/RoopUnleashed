@@ -70,7 +70,7 @@ Additional commandline arguments are currently unsupported and settings should b
 
 ### Code changes for the package update
 
-The update of 07.12.2026 moved every package in `requirements.txt` to its current version. This is what had to change in the code so the program runs on them. Bug fixes which have nothing to do with the packages are listed in the [Changelog](#changelog).
+The update of 12.08.2026 moved every package in `requirements.txt` to its current version. This is what had to change in the code so the program runs on them. Bug fixes which have nothing to do with the packages are listed in the [Changelog](#changelog).
 
 | Package | Before | Now |
 |---|---|---|
