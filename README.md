@@ -68,11 +68,83 @@ Additional commandline arguments are currently unsupported and settings should b
 
 
 
+### Code changes for the package update
+
+The update of 07.12.2026 moved every package in `requirements.txt` to its current version. This is what had to change in the code so the program runs on them. Bug fixes which have nothing to do with the packages are listed in the [Changelog](#changelog).
+
+| Package | Before | Now |
+|---|---|---|
+| numpy | 1.26.2 | 2.5.5 |
+| gradio | 3.44.2 | 6.33.0 |
+| opencv-python | 4.8.1.78 | 5.1.0.95 |
+| onnx | 1.15.0 | 1.23.2 |
+| insightface | 0.7.3 | 2.1 |
+| scikit-image | not listed, came with insightface | 0.26.0 |
+| psutil | 5.9.6 | 7.2.2 |
+| torch | 2.1.2 (CUDA 11.8) | 2.15.0 (CUDA 13.2) |
+| torchvision | 0.16.2 | 0.29.2 |
+| onnxruntime, onnxruntime-gpu | 1.16.3 | 1.32.0 |
+| onnxruntime-silicon | 1.13.1 | removed |
+| tqdm | 4.66.1 | 4.70.1 |
+
+**Python, CUDA and installation**
+
+- numpy 2.5 and scipy 1.18 are not available for Python older than 3.12. The check at program start (`roop/core.py`) and the Windows installer (`installer/installer.py`) ask for Python 3.12 or newer, and `installer/windows_run.bat` creates its environment with Python 3.12 instead of 3.10.
+- Torch is installed from the CUDA 13.2 index (`cu132`) instead of the CUDA 11.8 one. On Linux the CUDA libraries come as pip packages together with Torch, so the Colab notebook no longer installs a CUDA toolkit.
+- InsightFace 2.1 installs the CPU build of ONNX Runtime, which must not stay installed next to `onnxruntime-gpu`. The Windows installer and the Colab notebook remove both and install the GPU build again. For a manual installation the commands are under [Installation](#installation).
+- On a Mac the normal `onnxruntime` package is used, which supports Apple silicon (CoreML) by itself now. `onnxruntime-silicon` and the line for Intel Macs were removed.
+
+**Gradio 3.44 → 6.33** (most of the work, in `ui/main.py` and all five tabs in `ui/tabs`)
+
+- `theme` and `css` are given to `launch()` instead of `gr.Blocks()`.
+- `gr.Box` no longer exists, `gr.Group` takes its place.
+- `gr.Button.update()`, `gr.Slider.update()` and the like no longer exist, they all became `gr.update()`.
+- Uploaded files arrive as their path instead of a file object, so every `file.name` became `file`. The list of result files is filled with paths too.
+- A file list now lets you add, remove and reorder single files, and Gradio sends the complete list after every change. The program remembers which files it has seen and only reads the faces of new ones. The target list is rebuilt to match and keeps the frame range and fps already set for a file.
+- Gradio 6 only shows files from its temp folder or the working directory. 'Add local files from' therefore copies the files of the folder into the temp folder first, which Gradio 3 did by itself (`copy_files_to_temp_folder()` in `roop/utilities.py`). Large videos take a moment and disk space.
+- Gradio 3 opened the large preview of a face gallery on its first face and reported that face as selected. Gradio 6 does neither, so every update of a gallery sets the selected face (`gallery_update()` in `ui/globals.py`), and the swap preview is refreshed after the source files change.
+- A slider's maximum has to be above its minimum. Without a video the frame slider is switched off with a range of 0 to 1 instead of 0 to 0.
+- Gradio 6 finds the running event through context variables, which a new thread doesn't have. The worker threads are started inside a copy of the context, so they can still update the progress bar (`roop/ProcessMgr.py`).
+- A message (`gr.Info`) only reaches the browser from an event which runs through the queue, so Stop on the Face Swap tab does that now.
+- Every picture given to a `gr.Image` is saved as a file in the temp folder, which would be one file per camera frame. The Live Cam preview is a `gr.HTML` now and gets the frames inside the page, and only when the camera delivered a new one.
+- 'Clean temp folder' returned values without having outputs, which Gradio 6 warns about.
+
+**OpenCV 4.8 → 5.1**
+
+- For a file it can't open, OpenCV 5 reports -1 frames instead of 0. `roop/capturer.py` turns that into the 0 the rest of the program expects.
+
+**scikit-image 0.26**
+
+- `SimilarityTransform().estimate()` is deprecated. The face alignment in `roop/face_util.py` uses `SimilarityTransform.from_estimate()`, which gives the same result. The package is listed in `requirements.txt` now, because the new call needs this version.
+
+**setuptools**
+
+- `pkg_resources` is no longer part of setuptools. `clip/clip.py` got the `packaging` library through it and imports it directly now.
+
+**ONNX Runtime with more than one thread**
+
+- Codeformer and Restoreformer++ shared one input/output binding between all worker threads. With a video on more than one thread that mixed up their inputs and crashed the program (seen on Python 3.12 with ONNX Runtime 1.32, the old versions were not tried). Each call creates its own binding now, as GFPGAN and GPEN already did.
+
+**ffmpeg** (not a Python package, but the same kind of change)
+
+- Current ffmpeg (seen with 9.0) no longer has the `-vsync` option, which the program used to extract frames. `roop/util_ffmpeg.py` looks into ffmpeg's help and uses `-fps_mode passthrough` where it exists (ffmpeg 5.1 and newer) and `-vsync 0` otherwise.
+
+**No changes needed**
+
+- numpy 2.5, InsightFace 2.1, Torch 2.15, torchvision 0.29, onnx 1.23, psutil 7.2 and tqdm 4.70: everything the program uses of them still works as before.
+
+**How it was checked**
+
+- On a Mac with Apple silicon (Python 3.12, CPU and CoreML) with the real models: picture and video swaps, every enhancer, text masks, face sets, and cutting, joining and extracting frames in Extras.
+- Not tested: an NVIDIA card, Windows and its installer, Linux, the Colab notebook, a webcam or virtual camera, ffmpeg 5.0 and older, Extras 'Create video/gif from images'.
+
+
+
 ### Changelog
 
 **07.12.2026** Package update
 
-- Updated all packages to their current versions: Gradio 6.33, numpy 2.5, OpenCV 5.1, InsightFace 2.1, Torch 2.15, ONNX Runtime 1.32
+- Updated all packages to their current versions: Gradio 6.33, numpy 2.5, OpenCV 5.1, InsightFace 2.1, Torch 2.15, ONNX Runtime 1.32. What changed in the code for them is listed under [Code changes for the package update](#code-changes-for-the-package-update)
 - Needs Python 3.12 or newer, the Windows installer creates its environment with Python 3.12
 - Torch and ONNX Runtime use CUDA 13 instead of CUDA 11.8
 - Macs need Apple silicon and macOS 15 or newer, the current Torch and ONNX Runtime are not available for Intel Macs anymore
