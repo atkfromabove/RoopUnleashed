@@ -10,6 +10,7 @@ Uncensored Deepfakes for images and videos without training and an easy-to-use G
 
 ### Features
 
+- Updated the packages required to run this application
 - Platform-independant Browser GUI
 - Selection of multiple input/output faces in one go
 - Many different swapping modes, first detected, face selections, by gender
